@@ -1,0 +1,106 @@
+import uvicorn
+from fastapi import FastAPI, UploadFile, File, Form
+from pydantic import BaseModel
+import jieba
+import numpy as np
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+import re
+
+# --- 1. 初始化 FastAPI 应用 ---
+app = FastAPI(title="智能问答系统后端")
+
+# --- 2. 数据存储 (简单起见，使用全局变量在内存中存储) ---
+# 在生产环境中，应使用数据库或文件系统
+document_store = {}
+tfidf_vectorizer = None
+tfidf_matrix = None
+chunks_with_doc_id = []
+
+# --- 3. 文本预处理与分块 ---
+def preprocess_and_chunk(text: str, doc_id: str):
+    # 按段落或句子分割文本
+    sentences = re.split(r'[。\n]', text)
+    chunks = [s.strip() for s in sentences if len(s.strip()) > 10] # 过滤掉太短的片段
+    
+    processed_chunks = []
+    for chunk in chunks:
+        # 中文分词
+        words = " ".join(jieba.cut(chunk))
+        processed_chunks.append(words)
+        # 记录每个chunk属于哪个文档
+        chunks_with_doc_id.append({"doc_id": doc_id, "original_chunk": chunk})
+        
+    return processed_chunks
+
+# --- 4. 更新 TF-IDF 索引 ---
+def update_tfidf_index():
+    global tfidf_vectorizer, tfidf_matrix
+    
+    all_processed_chunks = [item['original_chunk'] for item in chunks_with_doc_id]
+    
+    if not all_processed_chunks:
+        return
+
+    # 使用 jieba 分词器
+    tfidf_vectorizer = TfidfVectorizer(tokenizer=lambda text: " ".join(jieba.cut(text)))
+    tfidf_matrix = tfidf_vectorizer.fit_transform(all_processed_chunks)
+    print("TF-IDF 索引已更新。")
+
+# --- 5. 定义 API 端点 ---
+@app.post("/upload/")
+async def upload_document(file: UploadFile = File(...)):
+    """上传文档并处理"""
+    doc_id = file.filename
+    content = await file.read()
+    text = content.decode("utf-8")
+    
+    document_store[doc_id] = text
+    # 将新文档内容加入索引
+    preprocess_and_chunk(text, doc_id)
+    update_tfidf_index()
+    
+    return {"message": f"文档 '{doc_id}' 上传并处理成功。"}
+
+class Question(BaseModel):
+    query: str
+
+@app.post("/ask/")
+async def ask_question(question: Question):
+    """接收问题并返回最相关的文档片段"""
+    if tfidf_vectorizer is None:
+        return {"error": "请先上传文档。"}
+
+    # 1. 预处理问题
+    processed_query = " ".join(jieba.cut(question.query))
+    
+    # 2. 将问题转换为TF-IDF向量
+    query_vector = tfidf_vectorizer.transform([processed_query])
+    
+    # 3. 计算余弦相似度
+    similarities = cosine_similarity(query_vector, tfidf_matrix).flatten()
+    
+    # 4. 找到最相关的3个片段的索引
+    top_k_indices = similarities.argsort()[-3:][::-1]
+    
+    # 5. 构建返回结果
+    results = []
+    for idx in top_k_indices:
+        if similarities[idx] > 0.1: # 过滤掉完全不相关的结果
+            item = chunks_with_doc_id[idx]
+            results.append({
+                "doc_id": item['doc_id'],
+                "answer_chunk": item['original_chunk'],
+                "score": float(similarities[idx])
+            })
+            
+    if not results:
+        return {"answer": "抱歉，在已上传的文档中没有找到相关答案。"}
+        
+    return {"answers": results}
+
+# --- 6. 启动服务器 ---
+if __name__ == "__main__":
+    # 使用命令 `uvicorn main:app --reload` 启动
+    # 这里只是为了示例，实际启动请使用命令行
+    pass

@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.pyc
+
+# IDE
+.vscode/
+.idea/
+
+# Env
+.env
+
+# Deep Learning Weights
+*.pt
+*.pth
+weights/
+
+# Dataset
+data/
+datasets/
+
+# Logs
+*.log
+runs/

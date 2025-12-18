@@ -1,0 +1,5 @@
+cd C:\Users\13417\Desktop\python\wendanghuifu\demo
+python main.py
+
+cd C:\Users\13417\Desktop\python\wendanghuifu\demo
+streamlit run app.py

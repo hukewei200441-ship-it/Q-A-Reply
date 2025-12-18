@@ -1,0 +1,29 @@
+# 文件名: requirements.txt
+
+# Web 框架
+fastapi
+uvicorn[standard]
+python-multipart
+
+# 前端界面
+streamlit
+
+# HTTP 请求
+requests
+
+# LangChain 核心及社区库
+langchain
+langchain-community
+
+# 文本分割
+langchain-text-splitters
+
+# 嵌入模型
+sentence-transformers
+
+# 向量数据库 (CPU 版本)
+# 如果您有 NVIDIA GPU 和 CUDA 环境，可以替换为 faiss-gpu
+faiss-cpu
+
+# Pydantic (通常是 FastAPI 的依赖，显式声明更安全)
+pydantic

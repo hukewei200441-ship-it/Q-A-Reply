@@ -1,0 +1,21 @@
+本地内置大模型gimini2
+cd C:\Users\13417\Desktop\python\wendanghuifu
+uvicorn main:app --reload
+
+cd C:\Users\13417\Desktop\python\wendanghuifu
+streamlit run frontend.py
+
+ollama serve
+
+正常软件
+cd C:\Users\13417\Desktop\python\wendanghuifu\demo
+uvicorn main:app --host 0.0.0.0
+
+cd C:\Users\13417\Desktop\python\wendanghuifu\demo
+streamlit run app.py
+
+
+http://hututu-shoutidiannao.local:8501
+
+下载依赖库
+pip install -r requirements.txt
